@@ -1,0 +1,114 @@
+// This Pine Script™ code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © s-mamo
+
+//@version=6
+indicator("PPR", overlay = true)
+
+//------------------------------------------------------
+// Inputs
+//------------------------------------------------------
+boo = input.bool(title = '真偽', defval = false, inline = 'B')
+tf = input.string("D", title = "日足週足月足年足", options = ["D", "W", "M", "12M"])
+dy = input.int(title = "遡り日数", defval = 1, minval = 0)
+lenHL = input.int(title="高安範囲", defval=10, minval=1)
+
+//------------------------------------------------------
+// 前日日足の高安
+//------------------------------------------------------
+xHigh  = request.security(syminfo.tickerid,tf, high)
+xLow  = request.security(syminfo.tickerid,tf, low)
+xClose  = request.security(syminfo.tickerid,tf, close)
+xOpen  = request.security(syminfo.tickerid,tf, open)
+
+//------------------------------------------------------
+// ピボット計算
+//------------------------------------------------------
+vPP = (xHigh+xLow+xClose) / 3
+vR1 = vPP+(vPP-xLow)
+vS1 = vPP-(xHigh - vPP)
+vR2 = vPP + (xHigh - xLow)
+vS2 = vPP - (xHigh - xLow)
+vR3 = xHigh + 2 * (vPP - xLow) 
+vS3 = xLow - 2 * (xHigh - vPP)
+
+//------------------------------------------------------
+// 指定した日にちの高安テーブルの作成
+//------------------------------------------------------
+var table myTable = table.new(position.top_right, 1, 1, border_width=0)
+
+pOpen  = request.security(syminfo.tickerid, tf, open[dy])
+pHigh  = request.security(syminfo.tickerid, tf, high[dy])
+pLow   = request.security(syminfo.tickerid, tf, low[dy])
+pClose = request.security(syminfo.tickerid, tf, close[dy])
+
+// 表示するテキスト
+txt = "始値: " + str.tostring(pOpen, format.mintick) + "\n" +
+      "高値: " + str.tostring(pHigh, format.mintick) + "\n" +
+      "安値: " + str.tostring(pLow, format.mintick) + "\n" +
+      "終値: " + str.tostring(pClose, format.mintick)
+
+table.cell(myTable, 0, 0, txt, text_color=color.blue, bgcolor=color.new(color.black, 80), text_size=size.normal)
+
+//------------------------------------------------------
+// クリップボードの処理
+//------------------------------------------------------
+raw = input.string("0,0,0,0,0", "ライン（カンマ区切り）")
+vals = str.split(raw, ",")
+
+getVal(i) =>
+    array.size(vals) > i ? str.tonumber(array.get(vals, i)) : na
+
+lv1 = getVal(0)
+lv2 = getVal(1)
+lv3 = getVal(2)
+lv4 = getVal(3)
+lv5 = getVal(4)
+
+// --- 色は既存の hline と同じ、透明度は 60% ---
+plot(lv1, color=color.new(color.blue,   60), linewidth=1, title="日足終値",  offset=80)
+plot(lv2, color=color.new(color.green,  60), linewidth=1, title="上値",   offset=80)
+plot(lv3, color=color.new(color.red,    60), linewidth=1, title="下値",   offset=80)
+plot(lv4, color=color.new(color.orange, 60), linewidth=1, title="窓節上", offset=80)
+plot(lv5, color=color.new(color.orange, 60), linewidth=1, title="窓節下", offset=80)
+
+var table clipTable = table.new(position.bottom_right, 1, 5, border_width=0)
+
+if barstate.islast
+    table.cell(clipTable, 0, 0, "日足終値: " + str.tostring(lv1), text_color=color.blue, bgcolor=color.new(color.black, 80))
+    table.cell(clipTable, 0, 1, "上値: " + str.tostring(lv2), text_color=color.blue, bgcolor=color.new(color.black, 80))
+    table.cell(clipTable, 0, 2, "下値: " + str.tostring(lv3), text_color=color.blue, bgcolor=color.new(color.black, 80))
+    table.cell(clipTable, 0, 3, "窓節上: " + str.tostring(lv4), text_color=color.blue, bgcolor=color.new(color.black, 80))
+    table.cell(clipTable, 0, 4, "窓節下: " + str.tostring(lv5), text_color=color.blue, bgcolor=color.new(color.black, 80))
+
+plot(boo ? vPP : na, color=color.blue, title="P", style = plot.style_circles, linewidth = 1)
+plot(boo ? vR1 : na, color=color.green, title="R1", style = plot.style_circles, linewidth = 1)
+plot(boo ? vS1 : na, color=color.red, title="S1", style = plot.style_circles, linewidth = 1)
+plot(boo ? vR2 : na, color=color.purple, title="R2", style = plot.style_circles, linewidth = 1)
+plot(boo ? vS2 : na, color=color.purple, title="S2", style = plot.style_circles, linewidth = 1)
+plot(boo ? vR3 : na, color=color.purple, title="R3", style = plot.style_circles, linewidth = 1)
+plot(boo ? vS3 : na, color=color.purple, title="S3", style = plot.style_circles, linewidth = 1)
+
+
+// =========================================================
+// 目立つ高安の描画（ハイロー）
+// =========================================================
+fun_HL(src, len, isHigh, _style, _yloc, _color) =>
+    p = nz(src[len])
+    isFound = true
+    for i = 0 to len - 1
+        if isHigh and src[i] > p
+            isFound := false
+        if not isHigh and src[i] < p 
+            isFound := false 
+
+    for i = len + 1 to 2 * len
+        if isHigh and src[i] >= p
+            isFound := false
+        if not isHigh and src[i] <= p
+            isFound := false
+
+    if isFound
+        label.new(bar_index[len], p, str.tostring(p), style=_style, yloc=_yloc, color=_color, size= size.tiny)
+
+fun_HL(high, lenHL, true, label.style_label_down, yloc.abovebar, color.green)
+fun_HL(low, lenHL, false, label.style_label_up, yloc.belowbar, color.red)

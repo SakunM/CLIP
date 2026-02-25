@@ -1,0 +1,28 @@
+{
+  "python.languageServer": "Pylance",
+  "[python]": {
+    "editor.tabSize": 2,
+    "editor.insertSpaces": true,
+    "editor.detectIndentation": false
+  },
+  // Copilot を静かにする
+  "editor.inlineSuggest.enabled": false,
+  "github.copilot.inlineSuggest.enable": false,
+  // Chat は使えるようにしておく
+  "github.copilot.chat.enabled": true,
+
+  // 自動提案を抑えて、必要なときだけ呼ぶスタイル
+  "github.copilot.suggestion.showTriggerMode": "manual",
+
+  "files.associations": {
+    "*.spec": "python"
+  },
+   "python.analysis.extraPaths": [
+    "./utils"
+  ],
+  "python.testing.pytestArgs": [
+    "tests"
+  ],
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestEnabled": true
+}

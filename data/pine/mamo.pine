@@ -1,0 +1,67 @@
+// This Pine Script™ code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © s-mamo
+
+//@version=6
+indicator('MAMO', overlay = true)
+
+//　キリ番に節目のライン描画に関する処理
+hline(0,'キリ番1', color = color.black, linestyle = hline.style_dotted, linewidth = 2)
+hline(0, 'キリ番2', color = color.black, linestyle = hline.style_dotted, linewidth = 2)
+hline(0, 'キリ番3', color = color.black, linestyle = hline.style_dotted, linewidth = 2)
+//  キリ番の追加
+hline(0, 'キリ番4', color = color.black, linestyle = hline.style_dotted, linewidth = 2)
+hline(0, 'キリ番5', color = color.black, linestyle = hline.style_dotted, linewidth = 2)
+
+//　短期中期移動平均線・200EMAの表示に関する処理
+s_ma = input.string(title='種類', defval='単純', options=['単純', '加重', '指数平滑'], inline = 'S')
+s_len = input.int(title='本数', defval=20, minval=1, confirm=true, inline = 'S')
+s_col = input.color(title='移動平均線の色', defval=color.blue, inline = 'S')
+
+m_ma = input.string(title='種類', defval='単純', options=['単純', '加重', '指数平滑'], inline = 'M')
+m_len = input.int(title='本数', defval=1, minval=1, confirm=true, inline = 'M')
+m_col = input.color(title='移動平均線の色', defval = color.rgb(209,120,179), inline = 'M')
+
+l_ma = input.string(title='種類', defval='単純', options=['単純', '加重', '指数平滑'], inline = 'L')
+l_len = input.int(title='本数', defval=200, minval=1, confirm=true, inline = 'L')
+l_col = input.color(title='移動平均線の色', defval=color.red, inline = 'L')
+
+mas_ma = input.string(title='長期MA', defval='5', inline = 'O')
+mas_len = input.int(title='本数', defval=1, minval=1, confirm=true, inline = 'O')
+mas_col = input.color(title='長期MAの色', defval=color.gray, inline = 'O')
+
+m5_200sma = request.security('',mas_ma, ta.sma(close, mas_len))
+
+atr_mul = input.float(title='ATRの倍数', defval=3, minval=1, inline= 'A')
+atr_val = ta.atr(12) * atr_mul
+leg_val = math.abs(open - close)
+
+barcolor(leg_val > atr_val ? color.yellow: na, title = 'ATR')
+
+
+swtcher(ops, len) => switch ops
+    '単純' => ta.sma(close, len)
+    '加重' => ta.wma(close, len)
+    '指数平滑' => ta.ema(close, len)
+    => 0
+
+ma_short = swtcher(s_ma, s_len)
+ma_mid   = swtcher(m_ma, m_len)
+ma_long  = swtcher(l_ma, l_len)
+
+plot(ma_short, title='短期移動平均線', color=s_col, style=plot.style_line)
+plot(m_len > 1 ? ma_mid : na, title='中期移動平均線', color=m_col, style=plot.style_line)
+plot(ma_long, title='長期移動平均線', color=l_col, style=plot.style_line)
+plot(mas_len > 1 ? m5_200sma : na, title='長期MASプラス', color=mas_col, style=plot.style_line)
+
+sd = ta.stdev(close, s_len)
+
+bb(n) => ma_short + n * sd
+
+pls1sig = plot(bb(1), title = '+2σ', color = color.new(color.white, 100))
+pls2sig = plot(bb(2), title = '+3σ', color = color.new(color.white, 100))
+
+min1sig = plot(bb(-1), title = '-2σ', color = color.new(color.white, 100))
+min2sig = plot(bb(-2), title = '-3σ', color = color.new(color.white, 100))
+
+fill(pls1sig, pls2sig, title = '+2σ~+3σ', color = color.new(color.aqua, 70))
+fill(min1sig, min2sig, title = '-2σ~-3σ', color = color.new(color.orange, 70))

@@ -1,0 +1,88 @@
+// This Pine Script™ code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © s-mamo
+
+//@version=6
+indicator('MAMO', overlay = true)
+// =========================================================
+// ① キリ番入力処理
+// =========================================================
+raw_kiri = input.string("0,0,0,0,0", "キリ番（カンマ区切り）")
+kiri_vals = str.split(raw_kiri, ",")
+
+// キリ番取得関数
+get_kiri(i) =>
+  array.size(kiri_vals) > i ? str.tonumber(array.get(kiri_vals, i)) : na
+
+// =========================================================
+// キリ番ライン描画
+// =========================================================
+v1 = get_kiri(0)
+v2 = get_kiri(1)
+v3 = get_kiri(2)
+v4 = get_kiri(3)
+v5 = get_kiri(4)
+
+plot(v1, color=color.new(color.black, 60), linewidth=1,title="キリ番1", offset=80)
+plot(v2, color=color.new(color.black, 60), linewidth=1,title="キリ番2", offset=80)
+plot(v3, color=color.new(color.black, 60), linewidth=1,title="キリ番3", offset=80)
+plot(v4, color=color.new(color.black, 60), linewidth=1,title="キリ番4", offset=80)
+plot(v5, color=color.new(color.black, 60), linewidth=1,title="キリ番5", offset=80)
+
+// =========================================================
+// 移動平均線の設定
+// =========================================================
+ma_type_short = input.string('単純', '短期MA 種類',
+  options=['単純','加重','指数平滑'], inline='S')
+len_short     = input.int(20, '本数', minval=1, inline='S')
+col_short     = input.color(color.blue, '色', inline='S')
+
+ma_type_mid   = input.string('単純', '中期MA 種類',
+  options=['単純','加重','指数平滑'], inline='M')
+len_mid       = input.int(1, '本数', minval=-1, inline='M')
+col_mid       = input.color(color.rgb(209,120,179), '色', inline='M')
+
+ma_type_long  = input.string('単純', '長期MA 種類',
+  options=['単純','加重','指数平滑'], inline='L')
+len_long      = input.int(200, '本数', minval=1, inline='L')
+col_long      = input.color(color.red, '色', inline='L')
+
+// MA 計算関数
+ma_calc(type, length) =>
+  switch type
+    '単純'      => ta.sma(close, length)
+    '加重'      => ta.wma(close, length)
+    '指数平滑'  => ta.ema(close, length)
+    => na
+
+ma_short = ma_calc(ma_type_short, len_short)
+ma_mid   = len_mid > 1 ? ma_calc(ma_type_mid,   len_mid): na
+ma_long  = ma_calc(ma_type_long,  len_long)
+
+plot(ma_short, title='短期移動平均線', color=col_short, style=plot.style_line)
+plot(len_mid > 1 ? ma_mid : na, title='中期移動平均線', color=col_mid, style=plot.style_line)
+plot(ma_long, title='長期移動平均線', color=col_long, style=plot.style_line)
+
+// =========================================================
+// ATR によるバー色付け
+// =========================================================
+atr_mul = input.float(3, 'ATRの倍数', minval=1, inline='A')
+atr_val = ta.atr(12) * atr_mul
+leg_val = math.abs(open - close)
+
+barcolor(leg_val > atr_val ? color.yellow : na, title='ATR')
+
+// =========================================================
+// σライン（ボリンジャー的）
+// =========================================================
+sd = ta.stdev(close, len_short)
+
+// σライン計算
+bb(n) => ma_short + n * sd
+
+p_plus2 = plot(bb(1),  title='+2σ', color=color.new(color.white, 100))
+p_plus3 = plot(bb(2),  title='+3σ', color=color.new(color.white, 100))
+p_minus2 = plot(bb(-1), title='-2σ', color=color.new(color.white, 100))
+p_minus3 = plot(bb(-2), title='-3σ', color=color.new(color.white, 100))
+
+fill(p_plus2, p_plus3,  title='+2σ~+3σ',  color=color.new(color.aqua, 70))
+fill(p_minus2, p_minus3, title='-2σ~-3σ', color=color.new(color.orange, 70))

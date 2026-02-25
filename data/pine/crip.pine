@@ -1,0 +1,37 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © s-mamo
+
+//@version=6
+indicator("CLIP", overlay=true)
+
+// カンマ区切りで 5 個の値を貼り付ける欄
+raw = input.string("0,0,0,0,0", "キリ番")
+
+// 文字列をカンマで分割 → array<string> が返る
+vals = str.split(raw, ",")
+
+getVal(i) =>
+    array.size(vals) > i ? str.tonumber(array.get(vals, i)) : na
+
+v1 = getVal(0)
+v2 = getVal(1)
+v3 = getVal(2)
+v4 = getVal(3)
+v5 = getVal(4)
+
+// ラインを描画する関数
+drawLine(val, color) =>
+    if not na(val)
+        line.new(
+            bar_index - 500, val,     // 過去方向に十分伸ばす
+            bar_index + 500, val,     // 未来方向にも十分伸ばす
+            extend=extend.none,       // extend を使うと点線が壊れる
+            color=color,
+            width=2,
+            style=line.style_dotted
+        )
+drawLine(v1, color.new(color.black,60))
+drawLine(v2, color.new(color.black,60))
+drawLine(v3, color.new(color.black,60))
+drawLine(v4, color.new(color.black,60))
+drawLine(v5, color.new(color.black,60))

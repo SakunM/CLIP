@@ -1,0 +1,76 @@
+// This Pine Script™ code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © s-mamo
+
+//@version=6
+indicator("PPR", overlay = true)
+boo = input.bool(title = '真偽', defval = false, inline = 'B')
+tf = input.string("D", title = "日足週足月足年足", options = ["D", "W", "M", "12M"])
+dy = input.int(title = "遡り日数", defval = 1, minval = 0)
+lenHL = input.int(title="高安範囲", defval=10, minval=1)
+
+xHigh  = request.security(syminfo.tickerid,tf, high)
+xLow  = request.security(syminfo.tickerid,tf, low)
+xClose  = request.security(syminfo.tickerid,tf, close)
+xOpen  = request.security(syminfo.tickerid,tf, open)
+vPP = (xHigh+xLow+xClose) / 3
+vR1 = vPP+(vPP-xLow)
+vS1 = vPP-(xHigh - vPP)
+vR2 = vPP + (xHigh - xLow)
+vS2 = vPP - (xHigh - xLow)
+vR3 = xHigh + 2 * (vPP - xLow) 
+vS3 = xLow - 2 * (xHigh - vPP)
+
+// テーブルを初期化（1行1列）
+var table myTable = table.new(position.top_right, 1, 1, border_width=0)
+
+// 前日の足データを取得
+pOpen  = request.security(syminfo.tickerid, tf, open[dy])
+pHigh  = request.security(syminfo.tickerid, tf, high[dy])
+pLow   = request.security(syminfo.tickerid, tf, low[dy])
+pClose = request.security(syminfo.tickerid, tf, close[dy])
+
+// 表示するテキスト
+txt = "始値: " + str.tostring(pOpen, format.mintick) + "\n" +
+      "高値: " + str.tostring(pHigh, format.mintick) + "\n" +
+      "安値: " + str.tostring(pLow, format.mintick) + "\n" +
+      "終値: " + str.tostring(pClose, format.mintick)
+
+// 毎バー更新
+if bar_index % 1 == 0
+    table.cell(myTable, 0, 0, txt, text_color=color.blue, bgcolor=color.new(color.black, 80), text_size=size.normal)
+
+hline(0,'日足終値', color = color.blue, linestyle = hline.style_dotted, linewidth = 2)
+hline(0,'上値', color = color.green, linestyle = hline.style_dotted, linewidth = 2)
+hline(0,'下値', color = color.red, linestyle = hline.style_dotted, linewidth = 2)
+hline(0,'窓節上', color = color.orange, linestyle = hline.style_dotted, linewidth = 2)
+hline(0,'窓節下', color = color.orange, linestyle = hline.style_dotted, linewidth = 2)
+
+plot(boo ? vPP : na, color=color.blue, title="P", style = plot.style_circles, linewidth = 1)
+plot(boo ? vR1 : na, color=color.green, title="R1", style = plot.style_circles, linewidth = 1)
+plot(boo ? vS1 : na, color=color.red, title="S1", style = plot.style_circles, linewidth = 1)
+plot(boo ? vR2 : na, color=color.purple, title="R2", style = plot.style_circles, linewidth = 1)
+plot(boo ? vS2 : na, color=color.purple, title="S2", style = plot.style_circles, linewidth = 1)
+plot(boo ? vR3 : na, color=color.purple, title="R3", style = plot.style_circles, linewidth = 1)
+plot(boo ? vS3 : na, color=color.purple, title="S3", style = plot.style_circles, linewidth = 1)
+
+
+fun_HL(src, len, isHigh, _style, _yloc, _color) =>
+    p = nz(src[len])
+    isFound = true
+    for i = 0 to len - 1
+        if isHigh and src[i] > p
+            isFound := false
+        if not isHigh and src[i] < p 
+            isFound := false 
+
+    for i = len + 1 to 2 * len
+        if isHigh and src[i] >= p
+            isFound := false
+        if not isHigh and src[i] <= p
+            isFound := false
+
+    if isFound
+        label.new(bar_index[len], p, str.tostring(p), style=_style, yloc=_yloc, color=_color, size= size.tiny)
+
+fun_HL(high, lenHL, true, label.style_label_down, yloc.abovebar, color.green)
+fun_HL(low, lenHL, false, label.style_label_up, yloc.belowbar, color.red)
