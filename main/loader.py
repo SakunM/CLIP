@@ -1,7 +1,7 @@
 import configparser
 
 class ConfigLoader:
-    def __init__(self, path="config.ini"):
+    def __init__(self, path="data/ini/config.ini"):
       self.config = configparser.ConfigParser()
       files = self.config.read(path)
       if not files:
@@ -24,5 +24,5 @@ class ConfigLoader:
 if __name__ == "__main__": 
   loader = ConfigLoader()
 
-  delim = loader.get_config("input", "goge")
+  delim = loader.get_config("input", "delimiter")
   print(delim)

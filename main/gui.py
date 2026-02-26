@@ -1,43 +1,54 @@
 import tkinter as tk
-from controller import ClipboardController
-from menu import RightClickMenu
+from main.controller import ClipboardController
+"""
+  建て並びの表計算データをコピーして、カンマ区切りに変換
+  そのまま、トレーディングビューに渡すためのツールだよ
+"""
 
 class ClipboardGUI:
-  def __init__(self, root, controller):
+  def __init__(self, root, controller:ClipboardController):
     self.root, self.controller = root, controller
-    self.text = tk.Text(self.root, height=5, width=40)
-    self.text.pack()
+    self.root.title("Clip")
+    self.root.geometry("400x150")
+    self.root.resizable(False,False)
 
     button_frame = tk.Frame(self.root)
     button_frame.pack()
+    m_14 = "Meiryo,14"
 
-    RightClickMenu(self.text)
+    self.label = tk.Label(
+      self.root,
+      text="クリックボードから変換できます",
+      bg = "#f0f0f0", anchor="w",
+      font=m_14, width=50, relief="solid", bd = 1
+    )
+    self.label.pack(padx=50, pady=10)
 
-    self.button = tk.Button(button_frame, text="変換してコピー",
-      command=self.on_convert)
-    self.button.pack(side="left", padx=60, pady=10)
+    btn_frame = tk.Frame(self.root)
+    btn_frame.pack(pady=5)
 
-    self.clear_button = tk.Button(button_frame, text="入力をクリア",
-      command=self.on_clear)
-    self.clear_button.pack(side="right", padx=50, pady=10)
+    self.btn_convert = tk.Button(
+      btn_frame, text="Convert", command=self.on_convert, font=m_14)
+    self.btn_convert.grid(row=0, column=0, padx=20, pady=20)
 
-    self.result_label = tk.Label(self.root, text="")
-    self.result_label.pack()
-  
+    self.btn_clear = tk.Button(
+      btn_frame, text="Clear", command=self.on_clear, font=m_14)
+    self.btn_clear.grid(row=0, column=1, padx=20, pady=20)
+
   def on_convert(self):
-    raw = self.text.get("1.0", tk.END).strip()
-    message = self.controller.convert(raw)
-    self.result_label.config(text=message)
+    res, error = self.controller.convert()
+    if error:
+      self.label.config(text=error, highlightbackground="red", highlightthickness=2)
+    else:
+      self.label.config(text=res, highlightthickness=0)
 
   def on_clear(self):
-    self.text.delete("1.0", tk.END)
-    self.result_label.config(text="")
-    
+    self.label.config(text="", highlightthickness=0)
+
 if __name__ == "__main__":
-  from loader import ConfigLoader
+  from main.loader import ConfigLoader
   root = tk.Tk()
-  root.title("区切り変換ツール（フェイク）")
-  loader = ConfigLoader("config.ini")
+  loader = ConfigLoader("data/ini/config.ini")
   controller = ClipboardController(loader)
   ClipboardGUI(root,controller)
   root.mainloop()
